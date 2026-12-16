@@ -1,0 +1,6 @@
+opencv-python-headless>=4.5
+ezdxf>=1.0
+numpy>=1.21
+Pillow>=9.0
+pypdfium2>=4.0
+matplotlib>=3.5
