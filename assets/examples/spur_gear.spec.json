@@ -1,0 +1,16 @@
+{
+  "name": "直齿轮 demo",
+  "_comment": "自建示例，教学用编造参数。验证 gear 链路（梯形简化齿形）。",
+  "kind": "gear",
+  "module": 3.0,
+  "teeth": 24,
+  "face_width": 26.0,
+  "bore": 22.0,
+  "src_fw": "EXACT",
+  "_sources": {
+    "module": "m=3 · 图注",
+    "teeth": "z=24 · 图注",
+    "face_width": "齿宽 26 · 剖视标注",
+    "bore": "中心孔 Ø22 · 图注"
+  }
+}
