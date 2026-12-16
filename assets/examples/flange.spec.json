@@ -1,0 +1,22 @@
+{
+  "name": "法兰盘 demo",
+  "_comment": "自建示例，尺寸为教学用编造值，不含任何真实项目数据。用于验证 flange 链路。",
+  "kind": "flange",
+  "outer_dia": 180.0,
+  "thickness": 22.0,
+  "bore_dia": 55.0,
+  "bolt_circle": 140.0,
+  "bolt_hole_dia": 18.0,
+  "bolt_holes": 6,
+  "hub_dia": 92.0,
+  "hub_height": 18.0,
+  "_sources": {
+    "outer_dia": "EXACT · 图上 Ø180 标注",
+    "thickness": "EXACT · 剖视 22",
+    "bore_dia": "EXACT · Ø55H7",
+    "bolt_circle": "EXACT · 节圆 Ø140",
+    "bolt_hole_dia": "EXACT · 6-Ø18 均布",
+    "hub_dia": "EXACT · 轮毂 Ø92",
+    "hub_height": "ASSUMED · 图上未标，按 0.1×外径取 18，待确认"
+  }
+}
