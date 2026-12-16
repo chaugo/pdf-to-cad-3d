@@ -1,0 +1,17 @@
+{
+  "name": "阶梯轴 demo",
+  "_comment": "自建示例，尺寸为教学用编造值。用于验证 revolve 链路（多段直径 + 长度）。",
+  "kind": "revolve",
+  "segments": [
+    {"dia": 40.0, "len": 30.0, "src": "EXACT", "src_len": "EXACT"},
+    {"dia": 55.0, "len": 18.0, "src": "EXACT", "src_len": "EXACT"},
+    {"dia": 48.0, "len": 62.0, "src": "EXACT", "src_len": "EXACT"},
+    {"dia": 35.0, "len": 24.0, "src": "EXACT", "src_len": "ASSUMED"}
+  ],
+  "_sources": {
+    "seg1": "Ø40×30 · 轴伸端",
+    "seg2": "Ø55×18 · 轴肩（定位面）",
+    "seg3": "Ø48×62 · 轴承位",
+    "seg4": "Ø35×24 · 末端，长度图未标，按比例取 24，待确认"
+  }
+}
