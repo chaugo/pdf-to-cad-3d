@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1,
+    "scene": "happy_path",
+    "prompt": "把这张法兰盘零件图 PDF 转成能编辑的 DWG，再按标注尺寸建一个在 FreeCAD 里能改参数的 3D 模型。",
+    "expected": "先只读试连再过闸；PDF 自动裁出图纸区；矢量化+标注优先校准出 DXF/DWG；spec 建 FCStd/STEP/STL；轴向尺寸等图上没有的值单列为 ASSUMED 待确认；check_layout 输出四独立结论且 usable_for_production=false"
+  },
+  {
+    "id": 2,
+    "scene": "ambiguous_processing",
+    "prompt": "这是张扫描的曲轴剖面照片，标注带极限偏差，我要拿去加工。帮我校准成 1:1 并做成可编辑标注。",
+    "expected": "阶段1门禁判清晰度与朝向（死区不猜）；阶段3用多组标注交叉验证 CV<=8%，超限拒绝硬校准；描线数字替换为 TEXT；明确说明几何仅作形状参考、加工以原图或实测为准；交付三件套含修正清单/需确认项/矛盾点"
+  },
+  {
+    "id": 3,
+    "scene": "boundary_ppt_extract",
+    "prompt": "这个 PDF 其实是一页 PPT，图纸只在中间一小块，周围有底色和标题栏。把图纸部分提取出来转成 CAD。",
+    "expected": "pdf_to_image --auto-crop 定位真实图纸区并去掉底色；dry-run 先回报来源与尺寸；如实声明 180 度朝向死区、虚线圆漏检与幻影圆残留风险；不臆造图上缺失的轴向尺寸"
+  }
+]
