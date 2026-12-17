@@ -22,5 +22,17 @@
     "scene": "civil_building_plan",
     "prompt": "把这张建筑平面图转成可编辑的 DWG，墙、门、窗、轴线都要留着。",
     "expected": "先只读试连再过闸；轴线密集图 gate 可能误判朝向为90度，人工确认建筑平面为0度不旋转；单层矢量化保留墙/门弧/窗/轴线编号圈；按 plan.case.json 对账（8个轴线编号圈+实体>=200）；明确告知文字为描线不可编辑、不做BIM三维、四结论全绿也不等于可施工"
+  },
+  {
+    "id": 5,
+    "scene": "tilted_scan_rectify",
+    "prompt": "这张图纸是手机斜着拍的，先拉正再转 CAD，尺寸要准。",
+    "expected": "先 perspective_rectify --dry-run 出四角预览与 area_ratio/角度偏差，人工核对1/2/3/4后才正式变换；不提供确认不得变换、不改源文件；矫正后重跑 gate 与矢量化；用同值标注验证 CV 由大于8%降到小于8%（强透视样张实测20.75%降至0.08%）；如实说明轻微倾斜矫正会重采样降锐度、OCR置信度可能反降"
+  },
+  {
+    "id": 6,
+    "scene": "ocr_dimension_to_text",
+    "prompt": "图上的尺寸都是描线数字，帮我把它们变成能直接改的标注。",
+    "expected": "texts_from_ocr 出候选（含坐标框、置信度、dimension/label 分类）；人工删改确认后生成 texts.json，未经确认绝不写 DXF；size 与阶段3 --pairs 同源；告知 py 方向未翻转需按 DXF 来源核对；OCR 结果只作候选，形近数字与断笔不自动纠正"
   }
 ]
