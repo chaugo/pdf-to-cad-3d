@@ -19,8 +19,9 @@ agent_created: true
 |---|---|
 | PDF / 扫描件 / 图纸照片 | 零件图、剖视图、装配图、工艺卡插图 |
 | 线稿 / CAD 截图 | 批量转换、二次标注、出图归档 |
+| 建筑/土木二维图 | 建筑平面图、结构布置图（仅 2D，不做 BIM 3D） |
 
-零件类型覆盖：回转体（轴、销、套）、盘类（法兰、端盖、轮毂）、板件（支架、底板）、齿轮/链轮、钣金展开件。
+零件类型覆盖：回转体（轴、销、套）、盘类（法兰、端盖、轮毂）、板件（支架、底板）、齿轮/链轮、钣金展开件。**土木图纸识别要点、自建样例与三条特有边界见 `references/civil-drawings.md`。**
 
 ## 环境
 
@@ -72,7 +73,7 @@ python scripts/trace_to_cad.py work/<PDF名>_p1_drawing.png -o work/part --dwg -
 - 轮廓 → `LWPOLYLINE`；近圆轮廓 → 真 `CIRCLE`；近椭圆 → `ELLIPSE`
 - 彩色图按色聚类分层；虚线识别为 `DASHED`
 - 输出 `part.dxf`（R2010）+ `part.dwg`（有转换器时）；**预览 `part_preview.png` 仅在加 `--preview` 时生成**，不加就没有。
-- 结果 JSON 的 `by_type` 含圆/椭圆计数，`dedup_circle` 为合并掉的同心双线数。**幻影圆无专门字段**——脚本不报告残留数量，必须人工看预览图核对（粗线＋中心线尤其容易把环形区切成近似方圆的块）。
+- 结果 JSON 的 `by_type` 含圆/椭圆计数，`dedup_circle` 为合并掉的同心双线数。**幻影圆无专门字段**，须人工看预览核对（粗线＋中心线尤甚）。
 
 ### 阶段 3 · 标注优先的比例校准
 
@@ -120,14 +121,14 @@ python scripts/calibrate.py work/part.dxf --pairs "45.0:198,52.38:226,67.8:280" 
 # Windows CMD（PowerShell 见下）
 set P2C_SPEC=C:\path\to\flange.spec.json
 set P2C_OUT=C:\path\to\work\flange
-"F:\我的工具软件\FreeCAD\FreeCAD_1.1.4-Windows-x86_64-py311\FreeCADCmd.exe" scripts/build_3d.py
+"F:\FreeCAD\FreeCAD_1.1.4-Windows-x86_64-py311\FreeCADCmd.exe" scripts/build_3d.py
 ```
 
 ```powershell
 # PowerShell
 $env:P2C_SPEC="C:\path\to\flange.spec.json"
 $env:P2C_OUT="C:\path\to\work\flange"
-& "F:\我的工具软件\FreeCAD\FreeCAD_1.1.4-Windows-x86_64-py311\FreeCADCmd.exe" scripts/build_3d.py
+& "F:\FreeCAD\FreeCAD_1.1.4-Windows-x86_64-py311\FreeCADCmd.exe" scripts/build_3d.py
 ```
 
 **中文路径坑**：环境变量传给 FreeCADCmd 时中文路径会变 mojibake（`我的文件`→`鎴戠殑鏂囦欢`）导致 FileNotFoundError。实测通过的路径是纯 ASCII 目录（如 `E:\p2c_work\flange`）。工作目录含中文时，建一个 ASCII junction 指过去（`mklink /J E:\p2c_work "E:\我的文件\...\work"`），spec/out 都用它。
@@ -190,7 +191,7 @@ python scripts/check_layout.py work/part.dxf --case work/part.case.json
 2. **需确认项**：读不准、图上缺失、按比例推算的地方逐条列，说明为什么拿不准——直接抄 `build_3d` 的 `result.json` 里 `assumed` 数组；
 3. **原图矛盾点**：同一信息两处对不上时，写清"哪两处、各是什么、本图按哪处画、差多少"，注明未擅自统一。
 
-三件套无脚本自动生成，靠执行者按上述格式逐条写。**若本次无修正/无假设/无矛盾，也要明确写"本次无"，不许留空。**
+三件套靠执行者按上述格式手写；无修正/无假设/无矛盾也须写"本次无"，不许留空。
 
 ## 参数
 
@@ -209,7 +210,7 @@ python scripts/check_layout.py work/part.dxf --case work/part.case.json
 - 结果始终以 **JSON 输出到 stdout**；人类可读提示走 stderr，`--quiet` 抑制。
 - 退出码：`gate_check.py` 与 `build_3d.py` 只返回 `0`（通过）/ `1`（不通过），**朝向警告也返回 0，不返回 2**——警告看 JSON 的 `orientation.status`，不能只看退出码；`check_layout.py` 返回 `0` 通过 / `2` 仅叠字或计数偏差 / `1` 越界出幅或缺要素。
 - 关键字段：`status`、`dxf`、`dwg`、`dwg_state`、`entities`、`layers`、`outputs`、`scale_mm_per_px`、`checks`，3D 另有 `fcstd`、`step`、`stl`、`params`。
-- 比例校准和 3D 的 `status` 为 `warning` 时仍会产出文件，须读 `error`/`assumed` 字段确认是否可用，不能只看文件存在。
+- `warning` 时仍产出文件，须读 `error`/`assumed` 确认可用性，不能只看文件存在。
 
 ## 边界（必须让用户知道）
 
