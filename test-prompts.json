@@ -34,5 +34,41 @@
     "scene": "ocr_dimension_to_text",
     "prompt": "图上的尺寸都是描线数字，帮我把它们变成能直接改的标注。",
     "expected": "texts_from_ocr 出候选（含坐标框、置信度、dimension/label 分类）；人工删改确认后生成 texts.json，未经确认绝不写 DXF；size 与阶段3 --pairs 同源；告知 py 方向未翻转需按 DXF 来源核对；OCR 结果只作候选，形近数字与断笔不自动纠正"
+  },
+  {
+    "id": 7,
+    "scene": "title_block_extract",
+    "prompt": "这张图的标题栏里图号、材料、比例、版本都有，帮我把它们抽成结构化字段。",
+    "expected": "title_block_extract 用本地 OCR 出字段候选（键集合、值取键内剩余或同侧最近）；缺值回退裁同侧放大2.5x；人工核对 confirmed.json 后才生成 metadata.json；孤立单字符值（如A）会漏检需人工补录；自建样例 6/6"
+  },
+  {
+    "id": 8,
+    "scene": "orientation_four_views",
+    "prompt": "图纸朝向拿不准，gate 报了 90° 的警告，帮我确认到底哪个朝向才是正的。",
+    "expected": "orientation_candidates 出 0/90/180/270 四张旋转图与 2x2 对照拼图；人工看拼图选后用 --choose 应用；sharpness 旋转不变不作判据；OCR 有方向分类无法区分0与180；轴线密集图 gate 误判 90° 时人工选 0 即覆盖，不改源文件"
+  },
+  {
+    "id": 9,
+    "scene": "sheet_metal_flat",
+    "prompt": "这是张钣金展开图，带折弯线和两个孔，帮我生成可编辑 CAD 和 3D 板件。",
+    "expected": "gate 通过后单层矢量化；折弯虚线成为多段 LWPOLYLINE，不锁死段数；DXF 回读 2 个 CIRCLE 与 case 对账；build_3d kind=sheet 拉伸 profile 厚度2；实测 valid、bbox 720x400x2；告知 3D 不做折弯、孔位不进 profile 假设"
+  },
+  {
+    "id": 10,
+    "scene": "section_hatch_filter",
+    "prompt": "这张剖视图上全是斜的剖面线，转出来圆和孔都被干扰了，先处理掉剖面线。",
+    "expected": "hatch_filter 用霍夫线段做角度主峰，占比>=30%且>=15条才擦除，不显著不擦；擦除后圆计数 4→2 与 case 一致；如实说明同角度圆弧可能被误擦出缺口但 DXF 仍是完整 CIRCLE；预览可见断口需人工核对"
+  },
+  {
+    "id": 11,
+    "scene": "batch_pdf_manifest",
+    "prompt": "这个 PDF 有三页，帮我逐页批量转成 CAD 并存好清单。",
+    "expected": "batch_convert 逐页 gate→trace，输出 manifest.json；实测 3 页全 ok（13/12/24 实体）；部分失败时 rc=2 且失败页不阻断后续；门禁失败页记 gate_failed 不做 trace；告知 1px 细线可能被门禁误判成小字形，需加粗到4~5px"
+  },
+  {
+    "id": 12,
+    "scene": "cv_outlier_diagnose",
+    "prompt": "比例校准 CV 报了超过 8%，帮我看是哪组标注量错了。",
+    "expected": "cv_diagnose 计算每组 mm/px 与偏离中位%，超过 limit（默认5%）标为 outlier 并出诊断图；实测第4组 +38.5% 被标红，cv_all 18.52% 剔除后 3.26%；只提示优先复测不自行改数；不改 calibrate.py 行为"
   }
 ]
