@@ -27,6 +27,10 @@ agent_created: true
 
 倾斜拍照图先 `perspective_rectify.py` 出四角预览、人工确认后矫正；描线数字用 `texts_from_ocr.py` 出候选，确认后才写 TEXT。细节见 `references/ocr-and-rectify.md`。
 
+## 标题栏·朝向·扩展图类
+
+标题栏字段 `title_block_extract.py`、朝向四图 `orientation_candidates.py`（`--choose` 应用）、剖面线过滤 `hatch_filter.py`、多页批量 `batch_convert.py`、CV 离群 `cv_diagnose.py`。细节与边界见 `references/p0p1-scenarios.md`。
+
 ## 环境
 
 ```bash
@@ -45,7 +49,7 @@ pip install -r requirements.txt
 
 图纸不合格就别往下做——八成的返工出在"图不清楚"或"图是转的"。
 
-**先只读试连，再正式过闸**（借鉴 CAD 接线纪律：先确认连的是哪张图，再动手）：
+**先只读试连，再正式过闸**（先确认是哪张图再动手）：
 
 ```bash
 python scripts/gate_check.py <图纸> --dry-run   # 第一步：只读回报来源、尺寸、可判性；不写文件、不给定论
@@ -53,10 +57,10 @@ python scripts/gate_check.py <图纸.pdf|png|jpg>            # 第二步：清�
 python scripts/gate_check.py <图纸> --apply                # 判完顺带把转正的图存下来
 ```
 
-`--dry-run` 只回报"我读到什么、能判什么"，退出码恒为 0；确认后去掉它再过闸。不改源文件。
+`--dry-run` 只回报来源与可判性，退出码恒 0；确认后去掉它再过闸。不改源文件。
 
 判据：
-- **清晰度**：图上最小字符高度 ≥ 8px 且归一化锐度 ≥ 3.0。不达标给具体补拍/重导出参数，不硬转。
+- **清晰度**：最小字符高度 ≥ 8px 且归一化锐度 ≥ 3.0。不达标给补拍/重导出参数，不硬转。
 - **朝向**：0/90/180/270 四选一。判据落在死区时输出 `warning` 并说明"需人工确认"——不猜。
 - 退出码 `0` 通过 / `1` 不通过；**朝向警告也返回 0**，警告看 JSON 的 `orientation.status`，不能只看退出码。
 
@@ -66,7 +70,7 @@ PDF 还要先定位真正的图纸区（去 PPT 底色、标题栏、页边框�
 python scripts/pdf_to_image.py <图纸.pdf> --auto-crop -o work/
 ```
 
-**输出命名**：`<PDF名>_p1.png`（整页）与 `<PDF名>_p1_drawing.png`（裁出的图纸区），不是 `page1.png`——后续用后者。若 PDF 无白底或整页全白，`--auto-crop` 退化为保留整页，需人工核对裁框。
+**输出命名**：`<PDF名>_p1.png`（整页）与 `<PDF名>_p1_drawing.png`（图纸区），后续用后者。无白底或整页全白时 `--auto-crop` 退化为保留整页，需人工核对裁框。
 
 ### 阶段 2 · 二维矢量化
 
@@ -81,14 +85,14 @@ python scripts/trace_to_cad.py work/<PDF名>_p1_drawing.png -o work/part --dwg -
 
 ### 阶段 3 · 标注优先的比例校准
 
-**卡点 1：标注读数确认（读图后、校准前，必须过）**。把从图上读到的标注值按视图列成表给用户核对：
+**卡点 1：标注读数确认（读图后、校准前，必须过）**。把读到的标注值按视图列表给用户核对：
 
 | 视图 | 标注值 | 量取像素 | 反算 mm/px |
 |---|---|---|---|
 | C-C 底宽 | 45.0 | 198 | 0.227 |
 | B-B 高 | 67.8 | 280 | 0.242 |
 
-用户确认"读数无误"后才继续，拒认则重读到确认或终止本轮。标注读错则 CV 照样过、3D 建错。读不准的留空列需确认项，不许填看似合理的值。
+用户确认后才继续，拒认则重读或终止。标注读错则 CV 照样过、3D 建错。读不准的留空列需确认项，不许填看似合理的值。
 
 扫描图有透视和局部缩放，**单一比例不可能让所有标注同时精确**。做法：
 
@@ -103,7 +107,7 @@ python scripts/trace_to_cad.py work/<PDF名>_p1_drawing.png -o work/part --dwg -
 python scripts/calibrate.py work/part.dxf --pairs "45.0:198,52.38:226,67.8:280" --texts work/texts.json -o work/part_cal
 ```
 
-`--pairs` 格式 `标注值:像素距离`，逗号分隔；CV > 8% 报 `status=error` 退出须重测。`--texts` 为人工整理的文字 JSON（脚本不识别描线数字，需人工读数写 JSON），缺省只缩放不加字。
+`--pairs` 格式 `标注值:像素距离`，逗号分隔；CV > 8% 报 `status=error` 须重测（可先用 `cv_diagnose.py` 定位离群组）。`--texts` 由 `texts_from_ocr.py` 候选经人工确认生成，缺省只缩放不加字。
 
 **口径**：校准后几何只代表形状，加工尺寸以 `TEXT` 里的数值为准；真要下料须以原图或实物测量复核。
 
@@ -117,7 +121,7 @@ python scripts/calibrate.py work/part.dxf --pairs "45.0:198,52.38:226,67.8:280" 
 |---|---|---|---|
 | `HubHeight` | 12.0 | 0.4×盘厚 | 轮毂凸出高度 |
 
-用户确认或给实测值后才写入 spec 标 ASSUMED，拒认则该参数留空、模型不出该项。理由：tacit 写进 spec 到交付才发现，事前确认避免返工；不许自行填值。
+用户确认或给实测值后才写入 spec 标 ASSUMED，拒认则该参数留空、模型不出该项；不许自行填值。
 
 **必须用 FreeCAD 自带的 FreeCADCmd 运行，系统 `python` 无 FreeCAD 模块必失败；且 FreeCADCmd 会吞掉 `-o`，必须走环境变量**：
 
@@ -135,7 +139,7 @@ $env:P2C_OUT="C:\path\to\work\flange"
 & "F:\FreeCAD\FreeCAD_1.1.4-Windows-x86_64-py311\FreeCADCmd.exe" scripts/build_3d.py
 ```
 
-**中文路径坑**：环境变量传给 FreeCADCmd 会 mojibake（我的文件→鎴戠殑鏂囦欢）致 FileNotFoundError。用纯 ASCII 目录（E://p2c_work//flange）；含中文时建 junction （mklink /J E://p2c_work "E://我的文件//...//work"），spec/out 都用它。
+**中文路径坑**：环境变量传给 FreeCADCmd 会 mojibake（我的文件→鎴戠殑鏂囦欢）致 FileNotFoundError。用纯 ASCII 目录（E:/p2c_work/flange）；含中文时建 junction（mklink /J E:/p2c_work "E:/我的文件/.../work"），spec/out 都用它。
 
 产物：`flange.FCStd`（参数在 Spreadsheet 里可改）+ `flange.step` + `flange.stl` + `flange_preview.png` + `flange_result.json`（含 valid/cutters/params 核验）。
 
@@ -170,11 +174,11 @@ python scripts/check_layout.py work/part.dxf --case work/part.case.json
 
 三类问题必须为 0：
 
-- **越界/出幅**：实体跑出允许范围（`dims` 基线写太大、图名超边、坐标单位错）；
+- **越界/出幅**：实体超出允许范围（dims 过大、图名超边、坐标单位错）；
 - **文字重叠**：两个 `TEXT` 包围盒交叠 ≥35%；
-- **要素缺失**：与 `case.json` 期望清单比对——几段轮廓、几个孔、几组尺寸链、几个文字。
+- **要素缺失**：与 case.json 期望比对——轮廓、孔、尺寸链、文字的数量。
 
-`case.json` 的期望值必须**由 spec 语义推出并写清来源**（如 `"孔": 6 = 6 个均布螺栓孔`），不许跑一遍把输出抄下来——那样永远通过，等于没测。
+case.json 期望值须**由 spec 语义推出并写清来源**，不许跑一遍把输出抄下来（永远通过等于没测）。
 
 **四个独立结论，不许合并成一句"成功"**（`check_layout.py` 的 `conclusions` 字段）：
 
@@ -189,11 +193,11 @@ python scripts/check_layout.py work/part.dxf --case work/part.case.json
 
 ### 交付三件套
 
-每次交付都必须附，不许只丢文件：
+每次交付必附：
 
 1. **修正清单**：`原值 → 正确值 → 依据`；
-2. **需确认项**：读不准、图上缺失、按比例推算的地方逐条列，说明为什么拿不准——直接抄 `build_3d` 的 `result.json` 里 `assumed` 数组；
-3. **原图矛盾点**：同一信息两处对不上时，写清"哪两处、各是什么、本图按哪处画、差多少"，注明未擅自统一。
+2. **需确认项**：读不准、图上缺失、按比例推算处逐条列并说明原因——抄 `result.json` 的 `assumed` 数组；
+3. **原图矛盾点**：两处对不上时写清哪两处、各是什么、按哪处画、差多少，注明未擅自统一。
 
 三件套手写；无修正/无假设/无矛盾也须写"本次无"，不许留空。
 
@@ -211,8 +215,8 @@ python scripts/check_layout.py work/part.dxf --case work/part.case.json
 
 ## 输出约定
 
-- 结果始终以 **JSON 输出到 stdout**；人类可读提示走 stderr，`--quiet` 抑制。
-- 退出码：`gate_check.py` 与 `build_3d.py` 只返回 `0`（通过）/ `1`（不通过），**朝向警告也返回 0，不返回 2**——警告看 JSON 的 `orientation.status`，不能只看退出码；`check_layout.py` 返回 `0` 通过 / `2` 仅叠字或计数偏差 / `1` 越界出幅或缺要素。
+- 结果以 **JSON 输出到 stdout**；提示走 stderr，`--quiet` 抑制。
+- 退出码：gate_check/build_3d 只 0 通过/1 不通过（朝向警告也返回 0，看 orientation.status）；check_layout 0 通过 / 2 仅叠字或计数偏差 / 1 越界或缺要素；batch_convert 0 全成 / 2 部分失败 / 1 全失败。
 - 关键字段：`status`、`dxf`、`dwg`、`dwg_state`、`entities`、`layers`、`outputs`、`scale_mm_per_px`、`checks`，3D 另有 `fcstd`、`step`、`stl`、`params`。
 - `warning` 时仍产出文件，须读 `error`/`assumed` 确认可用性，不能只看文件存在。
 
