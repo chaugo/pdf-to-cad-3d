@@ -4,3 +4,5 @@ numpy>=1.21
 Pillow>=9.0
 pypdfium2>=4.0
 matplotlib>=3.5
+rapidocr-onnxruntime>=1.2
+onnxruntime>=1.16
