@@ -11,7 +11,7 @@ agent_created: true
 # PDF 图纸转 CAD 和 3D 建模
 
 把机械/工业图纸变成两样东西：**可编辑的二维矢量图**（DXF/DWG）和**可改参数的 3D 实体**（FCStd/STEP/STL）。
-二维来自矢量化，三维来自 FreeCAD 参数化重建——两者共用同一份尺寸源，任何一处改动都能回溯。
+二维来自矢量化，三维来自参数化重建，共用同一份尺寸源。
 
 ## 适用场景
 
@@ -23,6 +23,10 @@ agent_created: true
 
 零件类型覆盖：回转体（轴、销、套）、盘类（法兰、端盖、轮毂）、板件（支架、底板）、齿轮/链轮、钣金展开件。**土木图纸识别要点、自建样例与三条特有边界见 `references/civil-drawings.md`。**
 
+## 拍照图与描线数字
+
+倾斜拍照图先 `perspective_rectify.py` 出四角预览、人工确认后矫正；描线数字用 `texts_from_ocr.py` 出候选，确认后才写 TEXT。细节见 `references/ocr-and-rectify.md`。
+
 ## 环境
 
 ```bash
@@ -30,7 +34,7 @@ pip install -r requirements.txt
 ```
 
 - Python ≥ 3.10；依赖 `opencv-python-headless`、`ezdxf`、`numpy`、`Pillow`、`pypdfium2`、`matplotlib`
-- DWG 输出需 ODA File Converter（或 LibreDWG `dwgwrite`）；缺失时只出 DXF 并提示安装命令
+- DWG 需 ODA File Converter（或 LibreDWG `dwgwrite`）；缺失只出 DXF 并提示安装
 - 3D 输出需 FreeCAD（命令行 `FreeCADCmd` 用于无界面建模，GUI `FreeCAD` 用于查看）
 
 ## 工作流
@@ -49,7 +53,7 @@ python scripts/gate_check.py <图纸.pdf|png|jpg>            # 第二步：清�
 python scripts/gate_check.py <图纸> --apply                # 判完顺带把转正的图存下来
 ```
 
-`--dry-run` 只回报"我读到什么、能判什么"，退出码恒为 0；确认对象无误后再去掉它正式过闸。任何情况下都不改源文件。
+`--dry-run` 只回报"我读到什么、能判什么"，退出码恒为 0；确认后去掉它再过闸。不改源文件。
 
 判据：
 - **清晰度**：图上最小字符高度 ≥ 8px 且归一化锐度 ≥ 3.0。不达标给具体补拍/重导出参数，不硬转。
@@ -73,7 +77,7 @@ python scripts/trace_to_cad.py work/<PDF名>_p1_drawing.png -o work/part --dwg -
 - 轮廓 → `LWPOLYLINE`；近圆轮廓 → 真 `CIRCLE`；近椭圆 → `ELLIPSE`
 - 彩色图按色聚类分层；虚线识别为 `DASHED`
 - 输出 `part.dxf`（R2010）+ `part.dwg`（有转换器时）；**预览 `part_preview.png` 仅在加 `--preview` 时生成**，不加就没有。
-- 结果 JSON 的 `by_type` 含圆/椭圆计数，`dedup_circle` 为合并掉的同心双线数。**幻影圆无专门字段**，须人工看预览核对（粗线＋中心线尤甚）。
+- 结果 JSON 的 `by_type` 含圆/椭圆计数；**幻影圆无字段**，须人工看预览（粗线＋中心线尤甚）。
 
 ### 阶段 3 · 标注优先的比例校准
 
@@ -84,9 +88,9 @@ python scripts/trace_to_cad.py work/<PDF名>_p1_drawing.png -o work/part --dwg -
 | C-C 底宽 | 45.0 | 198 | 0.227 |
 | B-B 高 | 67.8 | 280 | 0.242 |
 
-用户确认"读数无误"后才继续，拒认则重读到确认或终止本轮。理由：标注读错，CV 校验照样过（只查组间一致性），3D 会建在错尺寸上。读不准的留空列需确认项，不许填看似合理的值。
+用户确认"读数无误"后才继续，拒认则重读到确认或终止本轮。标注读错则 CV 照样过、3D 建错。读不准的留空列需确认项，不许填看似合理的值。
 
-扫描图有透视和局部缩放不均，**任何单一比例都不可能让所有标注同时精确**。做法是：
+扫描图有透视和局部缩放，**单一比例不可能让所有标注同时精确**。做法：
 
 1. 从图上量取多条标注界线之间的像素距离；
 2. 用"标注值 ÷ 像素距离"反算比例，取多组的中位值；
@@ -131,7 +135,7 @@ $env:P2C_OUT="C:\path\to\work\flange"
 & "F:\FreeCAD\FreeCAD_1.1.4-Windows-x86_64-py311\FreeCADCmd.exe" scripts/build_3d.py
 ```
 
-**中文路径坑**：环境变量传给 FreeCADCmd 时中文路径会变 mojibake（`我的文件`→`鎴戠殑鏂囦欢`）导致 FileNotFoundError。实测通过的路径是纯 ASCII 目录（如 `E:\p2c_work\flange`）。工作目录含中文时，建一个 ASCII junction 指过去（`mklink /J E:\p2c_work "E:\我的文件\...\work"`），spec/out 都用它。
+**中文路径坑**：环境变量传给 FreeCADCmd 会 mojibake（我的文件→鎴戠殑鏂囦欢）致 FileNotFoundError。用纯 ASCII 目录（E://p2c_work//flange）；含中文时建 junction （mklink /J E://p2c_work "E://我的文件//...//work"），spec/out 都用它。
 
 产物：`flange.FCStd`（参数在 Spreadsheet 里可改）+ `flange.step` + `flange.stl` + `flange_preview.png` + `flange_result.json`（含 valid/cutters/params 核验）。
 
@@ -191,7 +195,7 @@ python scripts/check_layout.py work/part.dxf --case work/part.case.json
 2. **需确认项**：读不准、图上缺失、按比例推算的地方逐条列，说明为什么拿不准——直接抄 `build_3d` 的 `result.json` 里 `assumed` 数组；
 3. **原图矛盾点**：同一信息两处对不上时，写清"哪两处、各是什么、本图按哪处画、差多少"，注明未擅自统一。
 
-三件套靠执行者按上述格式手写；无修正/无假设/无矛盾也须写"本次无"，不许留空。
+三件套手写；无修正/无假设/无矛盾也须写"本次无"，不许留空。
 
 ## 参数
 
