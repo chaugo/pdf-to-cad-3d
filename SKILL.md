@@ -33,7 +33,7 @@ agent_created: true
 
 ## 打分与自检
 
-`scripts/score.py --truth assets/bench/<case>.truth.json` 出四项分；按 `error-catalog.md` 归因、`drawing-rules.md` 改规则，结果记 `results.tsv`。知识层：`gb-drawing-rules.md`（国标规则）、`atlas-requirements.md`（图集模板）；图集样张真值 `assets/bench/atlas/`。
+`scripts/score.py --truth assets/bench/<case>.truth.json` 出四项分；按 `error-catalog.md` 归因、`drawing-rules.md` 改规则，结果记 `results.tsv`。知识层：`gb-drawing-rules.md`（国标规则）、`atlas-requirements.md`（图集模板）；图集样张 `assets/bench/atlas/`；批处理 `traced_to_editable.py`。
 
 ## 环境
 
