@@ -88,5 +88,11 @@
     "scene": "atlas_sample_trace",
     "prompt": "图集里抽一张样张跑一遍识别并打分。",
     "expected": "门禁 ok（字高14px锐度169）；trace 输出679~1124实体；score.py 渲染回对96~97分、文字0分（描线版无TEXT属预期）；真值在 assets/bench/atlas/*.truth.json，含 expected_texts 与 technical_requirements"
+  },
+  {
+    "id": 16,
+    "scene": "atlas_editable_batch",
+    "prompt": "把图集这 7 张描线版 CAD 批量升级成可编辑文字版，然后重新打分。",
+    "expected": "traced_to_editable.py 逐张 OCR→TEXT+白色底衬；7 张 text 从 0 提到 100（86/42/47/38/40/58/43 条全命中）；overall 44.5→85.4、44.9→86.1、44.6→88.0、45.0→93.4、44.3→90.9、44.6→92.2、44.7→91.8；结果记 results.tsv；如实说明 OCR 错读（LJT02.07 图号、HRL、Ø4.）需人工确认"
   }
 ]
