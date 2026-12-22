@@ -6,8 +6,8 @@
     "text": 100.0,
     "entity": 100.0,
     "structure": 100.0,
-    "render": 82.3,
-    "overall": 94.7
+    "render": 85.9,
+    "overall": 95.8
   },
   "details": {
     "text": {
@@ -43,14 +43,14 @@
         {
           "item": "layer:剖面线",
           "expect": 40,
-          "got": 426,
+          "got": 120,
           "ok": true
         }
       ],
       "types": {
         "LWPOLYLINE": 231,
         "CIRCLE": 4,
-        "LINE": 426,
+        "LINE": 120,
         "SOLID": 26,
         "TEXT": 26
       }
@@ -68,22 +68,22 @@
         {
           "item": "hatch_angle≈45±5°",
           "ratio": 1.0,
-          "n": 426,
+          "n": 120,
           "ok": true
         }
       ]
     },
     "render": {
-      "source_coverage": 0.877,
-      "cad_coverage": 0.776,
-      "f1": 0.823,
+      "source_coverage": 0.86,
+      "cad_coverage": 0.859,
+      "f1": 0.859,
       "tol_px": 2,
       "align_shift_px": [
         0,
         0
       ],
       "source_ink_px": 45963,
-      "cad_ink_px": 60881
+      "cad_ink_px": 51823
     }
   }
 }
