@@ -70,5 +70,23 @@
     "scene": "cv_outlier_diagnose",
     "prompt": "比例校准 CV 报了超过 8%，帮我看是哪组标注量错了。",
     "expected": "cv_diagnose 计算每组 mm/px 与偏离中位%，超过 limit（默认5%）标为 outlier 并出诊断图；实测第4组 +38.5% 被标红，cv_all 18.52% 剔除后 3.26%；只提示优先复测不自行改数；不改 calibrate.py 行为"
+  },
+  {
+    "id": 13,
+    "scene": "atlas_requirements_template",
+    "prompt": "帮我给这张齿轮类零件图写技术要求，未注公差怎么标？",
+    "expected": "按图集六类模板：材料→热处理硬度（齿面/芯部）→齿面磁粉探伤+消磁→MQ级(GB/T 3480.5)→齿根圆滑过渡、棱角倒钝→未注倒角/圆角→未注尺寸公差+几何公差；未注公差默认 1804-2000-m + 1184-1996-K 成对；齿轮类10例中8例有淬火/渗碳；Ra标准系列无1.5"
+  },
+  {
+    "id": 14,
+    "scene": "error_catalog_200",
+    "prompt": "这张CAD图的尺寸标注/剖面线/螺纹画法有没有问题，按国标挑错。",
+    "expected": "按 error-catalog 的 R-01~R44 判据逐项检查：尺寸数字不被线穿过(R-07)、尺寸线不重合不延长(R-05)、剖面线45°且同形体一致(R-18)、肋板纵剖不画剖面线(R-19)、螺纹小径3/4圆(R-28)、几何公差圆度无基准(R-37)、Ra无1.5(R-36)；能指到例号；区分识别错(E系列)与图错(R系列)"
+  },
+  {
+    "id": 15,
+    "scene": "atlas_sample_trace",
+    "prompt": "图集里抽一张样张跑一遍识别并打分。",
+    "expected": "门禁 ok（字高14px锐度169）；trace 输出679~1124实体；score.py 渲染回对96~97分、文字0分（描线版无TEXT属预期）；真值在 assets/bench/atlas/*.truth.json，含 expected_texts 与 technical_requirements"
   }
 ]
