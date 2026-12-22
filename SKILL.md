@@ -33,7 +33,7 @@ agent_created: true
 
 ## 打分与自检
 
-`scripts/score.py --truth assets/bench/<case>.truth.json` 出四项分（文字/图元/结构/渲染），按 `references/error-catalog.md` 归因、`references/drawing-rules.md` 改规则，结果记 `assets/bench/results.tsv`。
+`scripts/score.py --truth assets/bench/<case>.truth.json` 出四项分；按 `error-catalog.md` 归因、`drawing-rules.md` 改规则，结果记 `results.tsv`。知识层：`gb-drawing-rules.md`（国标规则）、`atlas-requirements.md`（图集模板）；图集样张真值 `assets/bench/atlas/`。
 
 ## 环境
 
@@ -53,7 +53,7 @@ pip install -r requirements.txt
 
 图纸不合格就别往下做——八成的返工出在"图不清楚"或"图是转的"。
 
-**先只读试连，再正式过闸**（先确认是哪张图再动手）：
+**先只读试连，再正式过闸**：
 
 ```bash
 python scripts/gate_check.py <图纸> --dry-run   # 第一步：只读回报来源、尺寸、可判性；不写文件、不给定论
