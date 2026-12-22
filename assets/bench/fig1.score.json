@@ -1,0 +1,89 @@
+{
+  "status": "ok",
+  "truth": "fig1_20261222",
+  "dxf": "E:/我的文件/腾讯虾/技能安装/机械制图知识/图纸样例_20261222_CAD/part_editable.dxf",
+  "scores": {
+    "text": 100.0,
+    "entity": 100.0,
+    "structure": 100.0,
+    "render": 82.3,
+    "overall": 94.7
+  },
+  "details": {
+    "text": {
+      "expected": 26,
+      "matched": 26,
+      "partial": [],
+      "missing": [],
+      "extras": [],
+      "recall": 1.0,
+      "precision": 1.0,
+      "cad_text_count": 26
+    },
+    "entity": {
+      "checks": [
+        {
+          "item": "TEXT",
+          "expect": 26,
+          "got": 26,
+          "ok": true
+        },
+        {
+          "item": "CIRCLE",
+          "expect": 4,
+          "got": 4,
+          "ok": true
+        },
+        {
+          "item": "forbid:ELLIPSE",
+          "expect": 0,
+          "got": 0,
+          "ok": true
+        },
+        {
+          "item": "layer:剖面线",
+          "expect": 40,
+          "got": 426,
+          "ok": true
+        }
+      ],
+      "types": {
+        "LWPOLYLINE": 231,
+        "CIRCLE": 4,
+        "LINE": 426,
+        "SOLID": 26,
+        "TEXT": 26
+      }
+    },
+    "structure": {
+      "checks": [
+        {
+          "item": "layer:标注文字",
+          "ok": true
+        },
+        {
+          "item": "layer:剖面线",
+          "ok": true
+        },
+        {
+          "item": "hatch_angle≈45±5°",
+          "ratio": 1.0,
+          "n": 426,
+          "ok": true
+        }
+      ]
+    },
+    "render": {
+      "source_coverage": 0.877,
+      "cad_coverage": 0.776,
+      "f1": 0.823,
+      "tol_px": 2,
+      "align_shift_px": [
+        0,
+        0
+      ],
+      "source_ink_px": 45963,
+      "cad_ink_px": 60881
+    }
+  }
+}
