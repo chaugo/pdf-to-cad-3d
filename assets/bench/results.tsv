@@ -1,0 +1,4 @@
+date	case	text	entity	structure	render	overall	cad	note
+2026-12-22	fig1	23.1	0.0	0.0	96.3	37.0	part.dxf	基线：描线版（文字未转可编辑、剖面线为椭圆拟合）
+2026-12-22	fig2	100.0	100.0	100.0	68.0	90.4	part_editable.dxf	基线：已做可编辑文字+45°剖面线重绘
+2026-12-22	fig1	100.0	100.0	100.0	82.3	94.7	part_editable.dxf	图1第二轮：可编辑TEXT26+45°剖面线+删字形圆12
