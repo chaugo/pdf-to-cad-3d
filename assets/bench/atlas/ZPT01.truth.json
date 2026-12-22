@@ -1,0 +1,23 @@
+{
+  "name": "atlas_ZPT01",
+  "source_image": "ZPT01.png",
+  "cad_dxf": "（待生成：本样张无 CAD 产物，仅作 OCR/技术要求真值；score.py 的 text/structure 需先跑 trace）",
+  "note": "图集样张（第2章 机械装配图 1. 轴承挂架（ZPT01）），300dpi 渲染自《新标准机械图图集》PDF 第 199 页；真值来自 OCR 可确认文字 + 学习笔记的要求条款",
+  "expected_texts": [
+    "ZPT01",
+    "技术要求",
+    "轴承挂架",
+    "Q235A"
+  ],
+  "technical_requirements": [
+    "1.切割边缘表面粗糙度Ra为12.5",
+    "2.所有焊缝不得有熔蚀等缺陷"
+  ],
+  "expected_counts": {},
+  "layers_required": [],
+  "meta": {
+    "cat": "装配图",
+    "code": "ZPT01",
+    "name": "轴承挂架"
+  }
+}
