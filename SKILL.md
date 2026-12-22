@@ -31,6 +31,10 @@ agent_created: true
 
 标题栏字段 `title_block_extract.py`、朝向四图 `orientation_candidates.py`（`--choose` 应用）、剖面线过滤 `hatch_filter.py`、多页批量 `batch_convert.py`、CV 离群 `cv_diagnose.py`。细节与边界见 `references/p0p1-scenarios.md`。
 
+## 打分与自检
+
+`scripts/score.py --truth assets/bench/<case>.truth.json` 出四项分（文字/图元/结构/渲染），按 `references/error-catalog.md` 归因、`references/drawing-rules.md` 改规则，结果记 `assets/bench/results.tsv`。
+
 ## 环境
 
 ```bash
