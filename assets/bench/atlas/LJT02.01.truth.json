@@ -1,0 +1,31 @@
+{
+  "name": "atlas_LJT02.01",
+  "source_image": "LJT02.01.png",
+  "cad_dxf": "（待生成：本样张无 CAD 产物，仅作 OCR/技术要求真值；score.py 的 text/structure 需先跑 trace）",
+  "note": "图集样张（第1章 1.2 弹簧类零件图 1. 圆柱螺旋压缩弹簧（LJT02.01）），300dpi 渲染自《新标准机械图图集》PDF 第 15 页；真值来自 OCR 可确认文字 + 学习笔记的要求条款",
+  "expected_texts": [
+    "LJT02.01",
+    "技术要求",
+    "圆柱螺旋压缩弹簧",
+    "GB/T 1239.2",
+    "50CrVA"
+  ],
+  "technical_requirements": [
+    "1.端部形式为",
+    "2.总圈数",
+    "3.有效圈数",
+    "4.旋向",
+    "5.强化处理",
+    "6.热处理后硬度",
+    "7.表面发蓝处理",
+    "8.展开长度",
+    "9.制造技术条件按GB/T 1239.2"
+  ],
+  "expected_counts": {},
+  "layers_required": [],
+  "meta": {
+    "cat": "弹簧类",
+    "code": "LJT02.01",
+    "name": "圆柱螺旋压缩弹簧"
+  }
+}
