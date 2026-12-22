@@ -1,0 +1,26 @@
+{
+  "name": "atlas_LJT04.01",
+  "source_image": "LJT04.01.png",
+  "cad_dxf": "（待生成：本样张无 CAD 产物，仅作 OCR/技术要求真值；score.py 的 text/structure 需先跑 trace）",
+  "note": "图集样张（第1章 1.4 轮盘盖类零件图 1. 平带轮（LJT04.01）），300dpi 渲染自《新标准机械图图集》PDF 第 60 页；真值来自 OCR 可确认文字 + 学习笔记的要求条款",
+  "expected_texts": [
+    "LJT04.01",
+    "技术要求",
+    "平带轮",
+    "HT150",
+    "GB/T 1804"
+  ],
+  "technical_requirements": [
+    "1.铸件不得有气孔",
+    "2.未注倒角为C2",
+    "3.未注圆角为R3",
+    "4.未注尺寸公差"
+  ],
+  "expected_counts": {},
+  "layers_required": [],
+  "meta": {
+    "cat": "轮盘盖类",
+    "code": "LJT04.01",
+    "name": "平带轮"
+  }
+}
