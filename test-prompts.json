@@ -94,5 +94,11 @@
     "scene": "atlas_editable_batch",
     "prompt": "把图集这 7 张描线版 CAD 批量升级成可编辑文字版，然后重新打分。",
     "expected": "traced_to_editable.py 逐张 OCR→TEXT+白色底衬；7 张 text 从 0 提到 100（86/42/47/38/40/58/43 条全命中）；overall 44.5→85.4、44.9→86.1、44.6→88.0、45.0→93.4、44.3→90.9、44.6→92.2、44.7→91.8；结果记 results.tsv；如实说明 OCR 错读（LJT02.07 图号、HRL、Ø4.）需人工确认"
+  },
+  {
+    "id": 17,
+    "scene": "inspection_workbench",
+    "prompt": "把这张零件图做成检验表：尺寸项编号画气泡，出 Excel 检验表。",
+    "expected": "dxf_items.py 抽 items.json（分类/公差解析/pending）；balloon_mark.py 只给 pending=false 的尺寸项画气泡并出 map.json；make_inspection_sheet.py 出 4 页 xlsx（检验表/待确认项/其他记录/说明）；实测值与判定列必须留空；不自动判定不代签审；配合代号、复杂形位公差只记录不换算"
   }
 ]
