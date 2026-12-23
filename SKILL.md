@@ -21,19 +21,23 @@ agent_created: true
 | 线稿 / CAD 截图 | 批量转换、二次标注、出图归档 |
 | 建筑/土木二维图 | 建筑平面图、结构布置图（仅 2D，不做 BIM 3D） |
 
-零件类型覆盖：回转体（轴、销、套）、盘类（法兰、端盖、轮毂）、板件（支架、底板）、齿轮/链轮、钣金展开件。**土木图纸识别要点、自建样例与三条特有边界见 `references/civil-drawings.md`。**
+零件类型：回转体、盘类、板件、齿轮/链轮、钣金展开件；土木要点/样例/边界见 `references/civil-drawings.md`。
 
 ## 拍照图与描线数字
 
-倾斜拍照图先 `perspective_rectify.py` 出四角预览、人工确认后矫正；描线数字用 `texts_from_ocr.py` 出候选，确认后才写 TEXT。细节见 `references/ocr-and-rectify.md`。
+倾斜拍照图先 `perspective_rectify.py` 出四角预览、人工确认后矫正；描线数字用 `texts_from_ocr.py` 出候选，确认后才写 TEXT。见 `references/ocr-and-rectify.md`。
 
 ## 标题栏·朝向·扩展图类
 
-标题栏字段 `title_block_extract.py`、朝向四图 `orientation_candidates.py`（`--choose` 应用）、剖面线过滤 `hatch_filter.py`、多页批量 `batch_convert.py`、CV 离群 `cv_diagnose.py`。细节与边界见 `references/p0p1-scenarios.md`。
+标题栏字段 `title_block_extract.py`、朝向四图 `orientation_candidates.py`（`--choose` 应用）、剖面线过滤 `hatch_filter.py`、多页批量 `batch_convert.py`、CV 离群 `cv_diagnose.py`。见 `references/p0p1-scenarios.md`。
 
 ## 打分与自检
 
 `scripts/score.py --truth assets/bench/<case>.truth.json` 出四项分；按 `error-catalog.md` 归因、`drawing-rules.md` 改规则，结果记 `results.tsv`。知识层：`gb-drawing-rules.md`（国标规则）、`atlas-requirements.md`（图集模板）；图集样张 `assets/bench/atlas/`；批处理 `traced_to_editable.py`。
+
+## 检验项（可选下游）
+
+检验链：`dxf_items.py`→`balloon_mark.py`→`make_inspection_sheet.py`（见 `references/inspection-workbench.md`）。
 
 ## 环境
 
