@@ -22,12 +22,17 @@ import sys
 
 import ezdxf
 
-# 尺寸标注形态：可选 Ø/R，数值，可选 ±a，可选 (+a/-b) 或 (+a/0)，可选配合代号
+# 尺寸标注形态：可选 Ø/R，数值，可选 ±a，可选 (+a/-b) 或 +a/b 或 单边 +a，可选配合代号
 NUM = r"\d+(?:\.\d+)?"
 DIM_RE = re.compile(
     r"^(?P<prefix>[Ø⌀ΦφRr])?\s*(?P<nom>" + NUM + r")\s*"
-    r"(?:(?:±|\+/-)\s*(?P<pm>" + NUM + r"))?"
-    r"(?:\(\s*(?P<up>[+-]?" + NUM + r")\s*/\s*(?P<lo>[+-]?" + NUM + r")\s*\))?"
+    r"(?:"
+    r"(?:±|\+/-)\s*(?P<pm>" + NUM + r")"
+    r"|"
+    r"\(?\s*(?P<up>[+-]?\d+(?:\.\d+)?)\s*/\s*(?P<lo>[+-]?\d+(?:\.\d+)?)\s*\)?"
+    r"|"
+    r"(?P<uponly>[+-]\s*\d+(?:\.\d+)?)"
+    r")?"
     r"(?P<tail>[A-Za-z]{1,2}\d{0,2})?$"
 )
 # 常见非尺寸文字前缀
@@ -44,8 +49,8 @@ def classify(raw):
         return "empty", None
     if ROUGH_RE.match(t):
         return "roughness", None
-    # 编号条款（1. xxx）与技术条款
-    if re.match(r"^\d+[.、]\s*", t) and len(t) > 3:
+    # 编号条款（1. xxx）：仅当“数字. + 中文开头”才算条款，避免把 15.7 / 35.7±0.1 当条款
+    if re.match(r"^\d+[.、]\s*[\u4e00-\u9fff]", t):
         return "technical", None
     if any(h in t for h in TECH_HINTS):
         return "technical", None
@@ -103,10 +108,13 @@ def parse_dim(raw):
         out["upper"] = v
         out["lower"] = -v
     elif m.group("up") is not None:
-        up = float(m.group("up"))
-        lo = float(m.group("lo"))
-        out["upper"] = up
-        out["lower"] = lo
+        out["upper"] = float(m.group("up"))
+        out["lower"] = float(m.group("lo"))
+    elif m.group("uponly") is not None:
+        # 单边公差 Ø9.5+0.1 → +0.1 / 0（下偏差 0）
+        v = float(m.group("uponly"))
+        out["upper"] = v
+        out["lower"] = 0.0 if v >= 0 else v
     elif m.group("tail"):
         out["tolerance_class"] = m.group("tail")
         out["pending"] = True
