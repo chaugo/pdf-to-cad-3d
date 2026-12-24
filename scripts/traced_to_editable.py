@@ -170,6 +170,7 @@ def main():
                'texts': len(m2.query('TEXT')),
                'layers': [l.dxf.name for l in d2.layers][:12]},
         'texts': [it['text'] for it in items],
+        'text_scores': {it['text']: it['score'] for it in items},
     }
     if not args.quiet:
         eprint('text=%d cover=%d out=%s' % (n_text, n_cover, out_abs))
