@@ -100,5 +100,11 @@
     "scene": "inspection_workbench",
     "prompt": "把这张零件图做成检验表：尺寸项编号画气泡，出 Excel 检验表。",
     "expected": "dxf_items.py 抽 items.json（分类/公差解析/pending）；balloon_mark.py 只给 pending=false 的尺寸项画气泡并出 map.json；make_inspection_sheet.py 出 4 页 xlsx（检验表/待确认项/其他记录/说明）；实测值与判定列必须留空；不自动判定不代签审；配合代号、复杂形位公差只记录不换算"
+  },
+  {
+    "id": 18,
+    "scene": "inspection_conf_gdt",
+    "prompt": "这张图有 4-Ø10 孔和位置度公差框，帮我出检验表，并标出置信度低的项。",
+    "expected": "孔数记法 4-Ø10/4×Ø10/2-M8 解析为 qty+prefix+nominal（不误判 33-0.5 这类偏差）；形位公差框（⌖◎⊥∥○）解析为类型/公差值/基准并保持顺序，单列「形位公差」页只记录不换算；traced_to_editable 输出 text_scores，dxf_items --scores 对 <0.9 自动 pending（置信度 99% 仍可能把 4-Ø10 读成 4-010，必须对照原图）；balloon_mark --export png,pdf 出气泡图；make_inspection_sheet --rows-per-sheet 19 自动分页；review_html.py 出点击高亮对照页"
   }
 ]
