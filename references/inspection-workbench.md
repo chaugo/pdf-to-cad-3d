@@ -67,6 +67,30 @@ python scripts/make_inspection_sheet.py --items <dir>/<code>_items.json --map <d
 
 产物目录：`机械制图知识/图集-样张CAD/inspection/`（每张：items.json、map.json、*_balloon.dxf、*_检验表.xlsx）。
 
+
+## 2026-12-24 增补（吸收「尺绘气泡图」文章）
+
+### 新增能力
+| 能力 | 位置 | 说明 |
+|---|---|---|
+| 孔数记法解析 | `dxf_items.py` | `4-Ø10` / `4×Ø10` / `2-M8` → `qty` + `prefix` + `nominal`；`4-Ø10H7`、`2×M12×1.25` 带后缀标 pending |
+| 形位公差框解析 | `dxf_items.py` | `⌖0.05\|A\|B`、`◎Ø0.05 A B`、`⊥0.02 A`、`○0.02` → `gdt_type` / `gdt_value` / `gdt_datums`（保持原顺序） |
+| OCR 置信度 | `traced_to_editable.py` 输出 `text_scores`；`dxf_items.py --scores` 透传 | `< 0.9` 自动标 `pending`，`pending_reason` 写明置信度 |
+| 气泡图导出 | `balloon_mark.py --export png,pdf` | 渲染气泡图 PNG/PDF 供现场核对 |
+| 检验表分页 | `make_inspection_sheet.py --rows-per-sheet 19` | 超出自动换张，表头带「第 N/M 张」 |
+| 对照页 | `review_html.py` | 单文件自包含 HTML：原图 + 气泡高亮 + 右侧清单，点击行高亮对应气泡 |
+
+### 两条硬约束（新增）
+1. **置信度高≠读对**：文章实测 `4-Ø10` 被读成 `4-010`，置信度 99%。因此 `score` 必须透传；`< 0.9` 自动 pending，高置信度仍必须对照原图（卡点 1）。
+2. **不照搬「未复核也导出」**：文章软件默认把未复核项也导出，我们用 `pending` 拦住，未确认项不进检验表。
+
+### 验收集（2026-12-24）
+- 孔数：`4-Ø10`、`4×Ø10`、`2-M8` 解析出 qty；`33-0.5`、`5 -0.030` 不再误判为孔数（偏差语义，上/下限 0/-0.5）。
+- 形位公差：`⌖0.05|A|B` → type ⌖、val 0.05、datums A B；`⊥0.02 A` → A；`○0.02` → 无基准（不补）。
+- 置信度：mock `12:0.71` → pending；`Ø9.5±0.05:0.99` 仍非 pending 但须人工。
+- 分页：38 项 + `--rows-per-sheet 19` → `检验表1/检验表2`，各 19 行。
+- 回归：7 张图集 text 100 / overall 85.4–93.4 无退化；fig1 95.3。
+
 ## 已知边界与后续
 
 - 尺寸项偏少是 OCR 把大量尺寸读成 `other`（如 `45~50HRC`、`F2=427N`）所致；这些留在「其他记录」页，不是丢失。
