@@ -47,6 +47,8 @@ def main():
     ap.add_argument("--items", required=True, help="items.json")
     ap.add_argument("-o", "--out", required=True, help="输出前缀（生成 *_balloon.dxf 与 *_map.json）")
     ap.add_argument("--layer", default="气泡", help="气泡图层名")
+    ap.add_argument("--export", default="", help="导出气泡图预览：png 或 pdf（可逗号分隔，如 png,pdf）")
+    ap.add_argument("--dpi", type=int, default=150, help="导出 PNG 的 DPI（默认 150）")
     ap.add_argument("-q", "--quiet", action="store_true")
     args = ap.parse_args()
 
@@ -115,11 +117,59 @@ def main():
         "skipped_pending": sum(1 for i in items if i["kind"] == "dimension" and i.get("pending")),
         "mapping": mapping,
     }
+    # 可选：把气泡图渲染成 PNG / PDF 供现场核对
+    exports = {}
+    if (args.export or "").strip():
+        fmts = [x.strip().lower() for x in args.export.split(",") if x.strip()]
+        try:
+            import matplotlib
+            matplotlib.use("Agg")
+            import matplotlib.pyplot as plt
+            from ezdxf.addons.drawing import RenderContext, Frontend, config
+            from ezdxf.addons.drawing.matplotlib import MatplotlibBackend
+            d3 = ezdxf.readfile(out_dxf)
+            # 按图幅估算画布尺寸（避免过大/过小）
+            xs, ys = [], []
+            for e in d3.modelspace():
+                try:
+                    if e.dxftype() in ("LINE",):
+                        xs += [e.dxf.start.x, e.dxf.end.x]; ys += [e.dxf.start.y, e.dxf.end.y]
+                    elif e.dxftype() == "CIRCLE":
+                        c = e.dxf.center; r = e.dxf.radius
+                        xs += [c.x - r, c.x + r]; ys += [c.y - r, c.y + r]
+                    elif e.dxftype() in ("LWPOLYLINE",):
+                        for p2 in e.get_points("xy"):
+                            xs.append(p2[0]); ys.append(p2[1])
+                except Exception:
+                    pass
+            if xs and ys:
+                w_mm = max(50.0, (max(xs) - min(xs)) / 3.5)
+                h_mm = max(50.0, (max(ys) - min(ys)) / 3.5)
+            else:
+                w_mm, h_mm = 420.0, 297.0
+            for fmt in fmts:
+                fig, ax = plt.subplots(figsize=(w_mm / 25.4, h_mm / 25.4), dpi=args.dpi)
+                Frontend(RenderContext(d3), MatplotlibBackend(ax),
+                         config=config.Configuration(background_policy=config.BackgroundPolicy.WHITE)
+                         ).draw_layout(d3.modelspace(), finalize=True)
+                fig.set_size_inches(w_mm / 25.4, h_mm / 25.4)
+                outp = args.out + "_balloon." + fmt
+                if fmt == "pdf":
+                    fig.savefig(outp, format="pdf", facecolor="white")
+                else:
+                    fig.savefig(outp, format="png", dpi=args.dpi, facecolor="white")
+                plt.close(fig)
+                exports[fmt] = os.path.abspath(outp)
+        except Exception as exc:
+            exports["error"] = "render failed: %s" % exc
+    if exports:
+        result["exports"] = exports
+
     with open(out_map, "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False, indent=2)
     if args.quiet:
-        print(json.dumps({k: result[k] for k in ("status", "balloons", "skipped_pending", "dxf_out", "map")},
-                         ensure_ascii=False))
+        keys = ("status", "balloons", "skipped_pending", "dxf_out", "map", "exports")
+        print(json.dumps({k: result[k] for k in keys if k in result}, ensure_ascii=False))
     else:
         print(json.dumps(result, ensure_ascii=False, indent=2))
 
