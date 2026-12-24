@@ -35,12 +35,26 @@ DIM_RE = re.compile(
     r")?"
     r"(?P<tail>[A-Za-z]{1,2}\d{0,2})?$"
 )
+# 孔数/件数记法：4-Ø10 / 4×Ø10 / 4xØ10 / 2-M8（数量-直径/螺纹）
+# 孔数/件数记法：4-Ø10 / 4×Ø10 / 2-M8（数量与分隔符紧邻，分隔符后必须跟 Ø 或 M，
+# 避免把 33-0.5、5 -0.030 这类“基本尺寸+偏差”误判为孔数）
+HOLE_RE = re.compile(
+    r"^(?P<qty>\d{1,3})(?P<sep>[-×xX])(?P<prefix>[Ø⌀ΦφM])\s*(?P<nom>\d+(?:\.\d+)?)(?P<tail>.*)$"
+)
+# 形位公差框：符号 + 公差值 + 基准（A/B/C…），分隔符可为空格或竖线
+GDT_SYMBOLS = "⌖◎⊥∥○⌭⌒⌓⌔⌯⌰⏥⏤△□▱⬠⬡↗⇗⇄"
+GDT_RE = re.compile(
+    r"^(?P<sym>[" + GDT_SYMBOLS + r"])\s*(?P<val>[Ø⌀ΦφRr]?\d+(?:\.\d+)?)?\s*(?P<rest>[A-Za-z|/\s\-]*)$"
+)
 # 常见非尺寸文字前缀
 TECH_HINTS = ("技术要求", "未注", "倒角", "圆角", "硬度", "HRC", "HBW", "热处理",
               "发蓝", "喷丸", "GB", "GB／", "GB/T", "旋向", "展开长度", "制造技术")
 TITLE_HINTS = ("设计", "制图", "审核", "批准", "工艺", "标准化", "阶段标记", "质量",
                "比例", "共张", "标记处数", "签名", "日期", "图号", "材料", "合肥工业大学")
 ROUGH_RE = re.compile(r"^Ra\s*\d", re.I)
+
+# 置信度阈值：低于此值自动 pending（来源文章实测 99% 仍把 4-Ø10 读成 4-010）
+CONF_THRESHOLD = 0.9
 
 
 def classify(raw):
@@ -49,9 +63,16 @@ def classify(raw):
         return "empty", None
     if ROUGH_RE.match(t):
         return "roughness", None
+    # 形位公差框：符号开头 + 数值
+    if GDT_RE.match(t) and re.search(r"\d", t):
+        return "gdt", {"gdt": parse_gdt(t)}
     # 编号条款（1. xxx）：仅当“数字. + 中文开头”才算条款，避免把 15.7 / 35.7±0.1 当条款
     if re.match(r"^\d+[.、]\s*[\u4e00-\u9fff]", t):
         return "technical", None
+    # 孔数记法 4-Ø10 / 4×Ø10 / 2-M8，但排除 45~50HRC / F2=427N 这类
+    hm = HOLE_RE.match(t)
+    if hm and not re.search(r"HRC|HRB|HBW|N$|kg|mm$", t):
+        return "dimension", {"hole": True, "qty": int(hm.group("qty"))}
     if any(h in t for h in TECH_HINTS):
         return "technical", None
     if any(h in t for h in TITLE_HINTS):
@@ -82,10 +103,48 @@ def classify(raw):
     return "other", None
 
 
+def parse_gdt(raw):
+    """解析形位公差框：symbol / value / datums（保持原顺序，不换算、不判定）。"""
+    t = raw.strip()
+    out = {"gdt_type": "", "gdt_value": None, "gdt_datums": [], "pending": False,
+           "pending_reason": ""}
+    m = GDT_RE.match(t)
+    if not m:
+        out["pending"] = True
+        out["pending_reason"] = "形位公差形态解析失败"
+        return out
+    out["gdt_type"] = m.group("sym")
+    val = m.group("val")
+    if val:
+        try:
+            out["gdt_value"] = float(re.sub(r"[^\d.]", "", val))
+        except Exception:
+            out["gdt_value"] = None
+    rest = (m.group("rest") or "").replace("|", " ").replace("/", " ")
+    datums = [x.upper() for x in re.findall(r"[A-Za-z]+", rest)]
+    out["gdt_datums"] = datums
+    if out["gdt_value"] is None:
+        out["pending"] = True
+        out["pending_reason"] = "形位公差缺公差值"
+    return out
+
+
 def parse_dim(raw):
     t = raw.strip()
     out = {"prefix": "", "nominal": None, "upper": None, "lower": None,
-           "tolerance_class": None, "pending": False, "pending_reason": ""}
+           "tolerance_class": None, "qty": None, "pending": False, "pending_reason": ""}
+    # 孔数记法：4-Ø10 / 4×Ø10 / 2-M8 → qty + prefix + nominal
+    hm = HOLE_RE.match(t)
+    if hm and not re.search(r"HRC|HRB|HBW|N$|kg|mm$", t):
+        out["qty"] = int(hm.group("qty"))
+        out["prefix"] = (hm.group("prefix") or "").upper()
+        out["nominal"] = float(hm.group("nom"))
+        tail = (hm.group("tail") or "").strip()
+        if tail:
+            # 孔后带深度/公差（如 4-Ø10H7、4-M8-6H）→ 保留待确认
+            out["pending"] = True
+            out["pending_reason"] = "孔/螺纹后带后缀（%s），需人工确认" % tail
+        return out
     # 尾点缺位：Ø4. / 10. 取前半数值，标 pending
     if t.endswith(".") or t.endswith("。") or t.endswith("，"):
         head = t[:-1].strip()
@@ -111,10 +170,14 @@ def parse_dim(raw):
         out["upper"] = float(m.group("up"))
         out["lower"] = float(m.group("lo"))
     elif m.group("uponly") is not None:
-        # 单边公差 Ø9.5+0.1 → +0.1 / 0（下偏差 0）
+        # 单边公差：+0.1 → +0.1/0；-0.5 → 0/-0.5（另一侧为 0）
         v = float(m.group("uponly"))
-        out["upper"] = v
-        out["lower"] = 0.0 if v >= 0 else v
+        if v >= 0:
+            out["upper"] = v
+            out["lower"] = 0.0
+        else:
+            out["upper"] = 0.0
+            out["lower"] = v
     elif m.group("tail"):
         out["tolerance_class"] = m.group("tail")
         out["pending"] = True
@@ -122,7 +185,7 @@ def parse_dim(raw):
     return out
 
 
-def collect(dxf_path):
+def collect(dxf_path, scores=None):
     doc = ezdxf.readfile(dxf_path)
     msp = doc.modelspace()
     items = []
@@ -152,15 +215,30 @@ def collect(dxf_path):
             "coords": {"x": round(x, 2), "y": round(y, 2)},
             "height": round(h, 2),
             "rotation": round(rot, 1),
+            "score": None,
             "pending": False,
             "pending_reason": "",
         }
+        if scores and raw in scores:
+            item["score"] = round(float(scores[raw]), 4)
         if kind == "dimension":
             d = parse_dim(raw)
             item.update(d)
             if info and info.get("pending"):
                 item["pending"] = True
                 item["pending_reason"] = info.get("pending_reason", "")
+            if info and info.get("qty"):
+                item["qty"] = info.get("qty")
+        elif kind == "gdt":
+            g = parse_gdt(raw)
+            item.update({"prefix": "", "nominal": None, "upper": None, "lower": None,
+                         "tolerance_class": None, "qty": None})
+            item["gdt_type"] = g["gdt_type"]
+            item["gdt_value"] = g["gdt_value"]
+            item["gdt_datums"] = g["gdt_datums"]
+            if g.get("pending"):
+                item["pending"] = True
+                item["pending_reason"] = g.get("pending_reason", "")
         elif kind == "dimension_ref":
             item["prefix"] = ""
             item["nominal"] = info.get("nominal") if info else None
@@ -173,9 +251,13 @@ def collect(dxf_path):
             item["upper"] = None
             item["lower"] = None
             item["tolerance_class"] = None
+            item["qty"] = None
             if info and info.get("pending"):
                 item["pending"] = True
                 item["pending_reason"] = info.get("pending_reason", "")
+        if item.get("score") is not None and item["score"] < CONF_THRESHOLD and not item["pending"]:
+            item["pending"] = True
+            item["pending_reason"] = "OCR 置信度 %.2f < %.2f，需人工核对" % (item["score"], CONF_THRESHOLD)
         items.append(item)
     return doc, items
 
@@ -185,20 +267,26 @@ def main():
     ap.add_argument("dxf", help="可编辑 DXF 路径")
     ap.add_argument("-o", "--output", help="输出 items.json（缺省打印 stdout）")
     ap.add_argument("--only-dimensions", action="store_true", help="只输出尺寸类检验项")
+    ap.add_argument("--scores", help="traced_to_editable result.json（取 text_scores 写置信度）")
     ap.add_argument("-q", "--quiet", action="store_true")
     args = ap.parse_args()
 
     if not os.path.isfile(args.dxf):
         print(json.dumps({"status": "error", "error": "DXF 不存在: " + args.dxf}, ensure_ascii=False))
         sys.exit(1)
-    doc, items = collect(args.dxf)
+    scores = None
+    if args.scores and os.path.isfile(args.scores):
+        scores = json.load(open(args.scores, encoding="utf-8")).get("text_scores")
+    doc, items = collect(args.dxf, scores=scores)
     dims = [i for i in items if i["kind"] == "dimension"]
+    gdts = [i for i in items if i["kind"] == "gdt"]
     pending = [i for i in items if i["pending"]]
     result = {
         "status": "ok",
         "dxf": os.path.abspath(args.dxf),
         "count": len(items),
         "dimensions": len(dims),
+        "gdt": len(gdts),
         "pending": len(pending),
         "items": dims if args.only_dimensions else items,
     }
