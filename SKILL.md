@@ -37,7 +37,7 @@ agent_created: true
 
 ## 检验项（可选下游）
 
-检验链：`dxf_items.py`→`balloon_mark.py`→`make_inspection_sheet.py`（见 `references/inspection-workbench.md`）。
+检验链：`dxf_items.py`→`balloon_mark.py`→`make_inspection_sheet.py`→`review_html.py`（`inspection-workbench.md`）。
 
 ## 环境
 
@@ -68,7 +68,7 @@ python scripts/gate_check.py <图纸> --apply                # 判完顺带把�
 `--dry-run` 只回报来源与可判性，退出码恒 0；确认后去掉它再过闸。不改源文件。
 
 判据：
-- **清晰度**：最小字符高度 ≥ 8px 且归一化锐度 ≥ 3.0。不达标给补拍/重导出参数，不硬转。
+- **清晰度**：最小字符高 ≥ 8px 且锐度 ≥ 3.0。不达标给补拍/重导出参数，不硬转。
 - **朝向**：0/90/180/270 四选一。判据落在死区时输出 `warning` 并说明"需人工确认"——不猜。
 - 退出码 `0` 通过 / `1` 不通过；**朝向警告也返回 0**，警告看 JSON 的 `orientation.status`，不能只看退出码。
 
